@@ -1,0 +1,26 @@
+node_modules/
+build/
+.env
+!.env.example
+*.env.local
+.DS_Store
+npm-debug.log*
+yarn-error.log*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+crash.log
+
+# Ansible
+*.retry
+ansible/inventory.ini
+ansible/group_vars/all/vault.yml
+
+# SSH keys
+*.pem
+id_rsa*

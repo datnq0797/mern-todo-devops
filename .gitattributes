@@ -1,0 +1,4 @@
+# Giu LF cho moi file text (script shell, YAML chay tren Linux)
+* text=auto eol=lf
+*.png binary
+*.ico binary

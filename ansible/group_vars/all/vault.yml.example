@@ -1,0 +1,6 @@
+# cp vault.yml.example vault.yml && ansible-vault encrypt vault.yml
+vault_mongo_root_password: change_me_mongo_password
+vault_jwt_secret: change_me_to_a_long_random_string
+vault_grafana_admin_password: change_me_grafana_password
+vault_gmail_username: ""
+vault_gmail_password: ""

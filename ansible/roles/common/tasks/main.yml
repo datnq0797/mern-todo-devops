@@ -1,0 +1,14 @@
+- name: Cap nhat apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Cai goi co ban
+  ansible.builtin.apt:
+    name: [curl, git, ca-certificates, gnupg, htop, unzip, tzdata]
+    state: present
+
+- name: Dat timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+  ignore_errors: true

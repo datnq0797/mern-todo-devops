@@ -1,0 +1,25 @@
+- name: Copy cau hinh Jenkins
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../jenkins/"
+    dest: /opt/jenkins/
+    mode: "0644"
+
+- name: Chay Jenkins bang Docker Compose
+  ansible.builtin.command: docker compose up -d --build
+  args:
+    chdir: /opt/jenkins
+  changed_when: true
+
+- name: Doi Jenkins khoi dong
+  ansible.builtin.wait_for:
+    path: /var/lib/docker/volumes/jenkins_jenkins_home/_data/secrets/initialAdminPassword
+    timeout: 300
+
+- name: Lay mat khau admin Jenkins
+  ansible.builtin.command: docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+  register: jenkins_pw
+  changed_when: false
+
+- name: Mat khau dang nhap Jenkins lan dau
+  ansible.builtin.debug:
+    msg: "Jenkins: http://{{ ansible_host | default(inventory_hostname) }}:8080  -  initialAdminPassword: {{ jenkins_pw.stdout }}"

@@ -1,0 +1,21 @@
+app_dir: /opt/todo-app
+timezone: Asia/Ho_Chi_Minh
+
+# Image tren Docker Hub (do GitHub Actions / Jenkins push len)
+dockerhub_username: yourdockerhubuser
+image_tag: latest
+
+# true = clone source ve VPS va build image ngay tren VPS (khong can Docker Hub)
+build_on_server: false
+git_repo_url: https://github.com/yourname/mern-todo-devops.git
+git_branch: main
+
+# Domain hoac IP (dung cho link reset password)
+app_url: "http://{{ ansible_host | default(inventory_hostname) }}"
+
+# Cai Jenkins tren VPS (nen dung VPS >= 4GB RAM, vd t3.medium)
+install_jenkins: false
+
+mongo_root_username: admin
+mongo_db: todo
+grafana_admin_user: admin

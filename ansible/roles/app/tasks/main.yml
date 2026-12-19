@@ -1,0 +1,62 @@
+- name: Tao thu muc ung dung
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0755"
+
+- name: Copy docker-compose, monitoring, deploy script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../{{ item }}"
+    dest: "{{ app_dir }}/"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+  loop:
+    - docker-compose.yml
+    - monitoring
+    - deploy
+
+- name: Cap quyen chay deploy.sh
+  ansible.builtin.file:
+    path: "{{ app_dir }}/deploy/deploy.sh"
+    mode: "0755"
+
+- name: Tao file .env tu template (bi mat lay tu vault)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: "0600"
+    force: false   # khong ghi de neu da co (giu IMAGE_TAG do CI/CD cap nhat)
+
+# ----- Cach 1: build image ngay tren VPS -----
+- name: Clone source code
+  ansible.builtin.git:
+    repo: "{{ git_repo_url }}"
+    dest: "{{ app_dir }}/src"
+    version: "{{ git_branch }}"
+    force: true
+  become_user: "{{ ansible_user }}"
+  when: build_on_server | bool
+
+- name: Build image backend & frontend tren VPS
+  ansible.builtin.command: >
+    docker build -t {{ dockerhub_username }}/todo-{{ item }}:{{ image_tag }} {{ app_dir }}/src/{{ item }}
+  loop: [backend, frontend]
+  changed_when: true
+  when: build_on_server | bool
+
+# ----- Deploy (Cach 2 mac dinh: pull image tu Docker Hub) -----
+- name: Deploy stack
+  ansible.builtin.command: "{{ app_dir }}/deploy/deploy.sh {{ image_tag }}"
+  environment:
+    APP_DIR: "{{ app_dir }}"
+    SKIP_PULL: "{{ '1' if build_on_server | bool else '0' }}"
+  register: deploy_out
+  changed_when: true
+
+- name: Ket qua deploy
+  ansible.builtin.debug:
+    var: deploy_out.stdout_lines

@@ -1,0 +1,16 @@
+# Chay Jenkins bang Docker:  cd jenkins && docker compose up -d --build
+# Mat khau admin lan dau:   docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+services:
+  jenkins:
+    build: .
+    container_name: jenkins
+    restart: unless-stopped
+    user: root            # de dung docker.sock cua host
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  jenkins_home:

@@ -1,0 +1,37 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alert.rules.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Phan cung VPS (CPU, RAM, Disk, Network)
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # Tai nguyen tung container
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # Trang thai MongoDB
+  - job_name: mongodb
+    static_configs:
+      - targets: ["mongodb-exporter:9216"]
+
+  # Metrics ung dung (prom-client trong backend)
+  - job_name: backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:8000"]
+
+  # Nginx frontend
+  - job_name: nginx
+    static_configs:
+      - targets: ["nginx-exporter:9113"]

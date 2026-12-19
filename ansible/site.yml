@@ -1,0 +1,14 @@
+# ansible-playbook site.yml --ask-vault-pass
+- name: Cai dat VPS va deploy MERN Todo App
+  hosts: vps
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+    - role: docker
+      tags: [docker]
+    - role: app
+      tags: [app, deploy]
+    - role: jenkins
+      tags: [jenkins]
+      when: install_jenkins | bool

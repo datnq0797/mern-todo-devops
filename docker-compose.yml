@@ -1,0 +1,177 @@
+# =====================================================================
+#  MERN Todo App + Monitoring
+#  Chay:   cp .env.example .env   (sua mat khau)
+#          docker compose up -d --build
+#  Web:        http://localhost
+#  Grafana:    http://localhost:3000
+#  Prometheus: http://localhost:9090
+# =====================================================================
+name: todo
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ---------------------------- APP ----------------------------------
+  mongo:
+    image: mongo:7.0
+    container_name: todo-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Can dat MONGO_INITDB_ROOT_PASSWORD trong .env}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-todo}
+    volumes:
+      - mongo_data:/data/db
+    # Chi mo cho may local (dung MongoDB Compass), khong public ra Internet
+    ports:
+      - "127.0.0.1:27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [app]
+    logging: *default-logging
+
+  backend:
+    image: ${DOCKERHUB_USERNAME:-local}/todo-backend:${IMAGE_TAG:-latest}
+    build: ./backend
+    container_name: todo-backend
+    restart: unless-stopped
+    environment:
+      PORT: 8000
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-admin}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-todo}?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Can dat JWT_SECRET trong .env}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      GMAIL_USERNAME: ${GMAIL_USERNAME:-}
+      GMAIL_PASSWORD: ${GMAIL_PASSWORD:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [app, monitoring]
+    logging: *default-logging
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-local}/todo-frontend:${IMAGE_TAG:-latest}
+    build: ./frontend
+    container_name: todo-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks: [app, monitoring]
+    logging: *default-logging
+
+  # ------------------------- MONITORING ------------------------------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: todo-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks: [monitoring]
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: todo-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks: [monitoring]
+    logging: *default-logging
+
+  # Phan cung may chu: CPU, RAM, Disk, Network
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: todo-node-exporter
+    restart: unless-stopped
+    pid: host
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    networks: [monitoring]
+    logging: *default-logging
+
+  # Tai nguyen tung container
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: todo-cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks: [monitoring]
+    logging: *default-logging
+
+  # Trang thai database MongoDB
+  mongodb-exporter:
+    image: percona/mongodb_exporter:0.40
+    container_name: todo-mongodb-exporter
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://${MONGO_INITDB_ROOT_USERNAME:-admin}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/admin
+      - --collect-all
+      - --compatible-mode
+      - --discovering-mode
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [app, monitoring]
+    logging: *default-logging
+
+  # Trang thai Nginx (frontend)
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.3.0
+    container_name: todo-nginx-exporter
+    restart: unless-stopped
+    command:
+      - --nginx.scrape-uri=http://frontend/nginx_status
+    depends_on:
+      - frontend
+    networks: [monitoring]
+    logging: *default-logging
+
+networks:
+  app:
+  monitoring:
+
+volumes:
+  mongo_data:
+  prometheus_data:
+  grafana_data:
