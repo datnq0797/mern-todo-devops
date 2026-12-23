@@ -12,6 +12,12 @@
 | Terraform tạo VPS | `terraform/` – AWS EC2 (VPC, subnet, security group, key pair, Elastic IP), tự sinh inventory Ansible |
 | Ansible cài đặt + deploy | `ansible/` – cài Docker, copy cấu hình, tạo `.env` từ Ansible Vault, deploy, (tuỳ chọn) cài Jenkins |
 
+## Chứng chỉ
+
+Hoàn thành khóa **DevOps Engineer Fundamental** tại CyberSoft: 2,5 tháng, điểm 8.5/10, xếp loại Very Good (mã chứng chỉ OPS/2026/20263847, cấp ngày 24/12/2026).
+
+![Chứng chỉ DevOps Engineer Fundamental – CyberSoft](docs/chung-chi-devops-cybersoft.png)
+
 ## Kiến trúc
 
 ```
